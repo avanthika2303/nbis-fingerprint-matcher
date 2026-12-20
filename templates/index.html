@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Local Fingerprint Verification Web Application powered by NIST Biometric Image Software (NBIS) MINDTCT and BOZORTH3.">
+    <title>Fingerprint Matcher • NBIS MINDTCT & BOZORTH3</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-background">
+        <div class="glow-orb orb-primary"></div>
+        <div class="glow-orb orb-secondary"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Top Navigation / Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="feather-fingerprint">
+                        <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
+                        <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
+                        <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
+                        <path d="M2 12a10 10 0 0 1 18-6"></path>
+                        <path d="M2 16h.01"></path>
+                        <path d="M21.8 16c.2-2 .131-5.354 0-6"></path>
+                        <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
+                        <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
+                        <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>FINGERPRINT MATCHER</h1>
+                    <p class="subtitle">NBIS • MINDTCT • BOZORTH3</p>
+                </div>
+            </div>
+
+            <!-- NBIS Environment Status Badge -->
+            <div class="status-badge-container">
+                <div id="nbisStatusBadge" class="status-badge {{ 'badge-ready' if tools_status.ready else 'badge-warning' }}" title="Click to view NBIS tool configuration">
+                    <span class="status-dot"></span>
+                    <span class="status-label">
+                        {{ 'NBIS Ready' if tools_status.ready else 'NBIS Unconfigured' }}
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- System Architecture Workflow Banner -->
+        <section class="workflow-banner">
+            <div class="workflow-step">
+                <span class="step-num">1</span>
+                <span class="step-label">Image 1</span>
+            </div>
+            <span class="workflow-arrow">→</span>
+            <div class="workflow-step">
+                <span class="step-chip">MINDTCT</span>
+                <span class="step-label">Minutiae (.xyt)</span>
+            </div>
+            <span class="workflow-arrow">+</span>
+            <div class="workflow-step">
+                <span class="step-num">2</span>
+                <span class="step-label">Image 2</span>
+            </div>
+            <span class="workflow-arrow">→</span>
+            <div class="workflow-step">
+                <span class="step-chip">MINDTCT</span>
+                <span class="step-label">Minutiae (.xyt)</span>
+            </div>
+            <span class="workflow-arrow">→</span>
+            <div class="workflow-step highlight">
+                <span class="step-chip">BOZORTH3</span>
+                <span class="step-label">Match Score</span>
+            </div>
+        </section>
+
+        <!-- Main Form -->
+        <form id="compareForm" class="matcher-form" novalidate>
+            <!-- Error Banner -->
+            <div id="errorBanner" class="alert-banner alert-error" style="display: none;" role="alert">
+                <div class="alert-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+                <div class="alert-content">
+                    <strong class="alert-title">Comparison Error</strong>
+                    <p id="errorMessage" class="alert-text"></p>
+                </div>
+                <button type="button" class="alert-close" id="closeErrorBtn" aria-label="Dismiss error">×</button>
+            </div>
+
+            <!-- Two Upload Sections (Side-by-Side) -->
+            <div class="comparison-grid">
+                <!-- Section 1: Reference Fingerprint -->
+                <div class="upload-card" id="referenceCard">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <span class="slot-badge">Slot 1</span>
+                            <h2>Reference Fingerprint</h2>
+                        </div>
+                        <span class="format-hint">PNG • JPG • JPEG • BMP • WSQ</span>
+                    </div>
+
+                    <div class="dropzone" id="refDropzone" tabindex="0" role="button" aria-label="Upload Reference Fingerprint">
+                        <input type="file" id="refInput" name="reference" accept=".png,.jpg,.jpeg,.bmp,.wsq" class="file-input">
+                        
+                        <!-- Empty State -->
+                        <div class="dropzone-empty" id="refEmptyState">
+                            <div class="upload-icon-wrapper">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="upload-icon">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                            </div>
+                            <p class="dropzone-main-text">Drag & drop image here</p>
+                            <p class="dropzone-sub-text">or <span class="highlight-link">browse files</span> from your computer</p>
+                        </div>
+
+                        <!-- Preview State -->
+                        <div class="dropzone-preview" id="refPreviewContainer" style="display: none;">
+                            <div class="image-wrapper">
+                                <img id="refPreviewImg" src="" alt="Reference Fingerprint Preview" class="preview-img">
+                                <div class="scanline" id="refScanline"></div>
+                            </div>
+                            <div class="file-meta">
+                                <span class="filename" id="refFileName">filename.png</span>
+                                <span class="filesize" id="refFileSize">0 KB</span>
+                            </div>
+                            <button type="button" class="btn-clear" id="refClearBtn" title="Remove reference image">
+                                Remove Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Fingerprint to Verify -->
+                <div class="upload-card" id="probeCard">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <span class="slot-badge">Slot 2</span>
+                            <h2>Fingerprint to Verify</h2>
+                        </div>
+                        <span class="format-hint">PNG • JPG • JPEG • BMP • WSQ</span>
+                    </div>
+
+                    <div class="dropzone" id="probeDropzone" tabindex="0" role="button" aria-label="Upload Fingerprint to Verify">
+                        <input type="file" id="probeInput" name="probe" accept=".png,.jpg,.jpeg,.bmp,.wsq" class="file-input">
+                        
+                        <!-- Empty State -->
+                        <div class="dropzone-empty" id="probeEmptyState">
+                            <div class="upload-icon-wrapper">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="upload-icon">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                            </div>
+                            <p class="dropzone-main-text">Drag & drop image here</p>
+                            <p class="dropzone-sub-text">or <span class="highlight-link">browse files</span> from your computer</p>
+                        </div>
+
+                        <!-- Preview State -->
+                        <div class="dropzone-preview" id="probePreviewContainer" style="display: none;">
+                            <div class="image-wrapper">
+                                <img id="probePreviewImg" src="" alt="Probe Fingerprint Preview" class="preview-img">
+                                <div class="scanline" id="probeScanline"></div>
+                            </div>
+                            <div class="file-meta">
+                                <span class="filename" id="probeFileName">filename.png</span>
+                                <span class="filesize" id="probeFileSize">0 KB</span>
+                            </div>
+                            <button type="button" class="btn-clear" id="probeClearBtn" title="Remove probe image">
+                                Remove Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="action-bar">
+                <div class="threshold-pill">
+                    <span class="pill-label">Calibrated Threshold:</span>
+                    <span class="pill-value" id="currentThreshold">{{ threshold }}</span>
+                </div>
+
+                <button type="submit" id="compareBtn" class="btn-primary btn-compare" disabled>
+                    <span class="btn-spinner" id="btnSpinner" style="display: none;"></span>
+                    <span class="btn-icon" id="btnIcon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="compare-icon">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </span>
+                    <span class="btn-text" id="btnText">COMPARE FINGERPRINTS</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Processing Indicator Overlay -->
+        <div id="processingStatus" class="processing-status" style="display: none;">
+            <div class="pulsing-radar"></div>
+            <p id="processingStepText" class="processing-step">Extracting minutiae with MINDTCT...</p>
+        </div>
+
+        <!-- Comparison Results Section -->
+        <section id="resultsSection" class="results-card" style="display: none;">
+            <div class="results-header">
+                <h3>VERIFICATION RESULT</h3>
+                <span class="session-tag">One-to-One Match</span>
+            </div>
+
+            <div class="results-body">
+                <!-- Large Match Decision Chip -->
+                <div id="decisionBadge" class="decision-banner decision-match">
+                    <div class="decision-icon-container">
+                        <svg id="decisionIconMatch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="decision-svg">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <svg id="decisionIconNoMatch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="decision-svg" style="display: none;">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </div>
+                    <div class="decision-text-group">
+                        <span class="decision-label">Decision</span>
+                        <h2 id="decisionText" class="decision-title">MATCH</h2>
+                    </div>
+                </div>
+
+                <!-- Metrics Grid -->
+                <div class="metrics-grid">
+                    <div class="metric-box">
+                        <span class="metric-caption">BOZORTH3 Match Score</span>
+                        <span id="scoreValue" class="metric-val highlight-val">--</span>
+                        <span class="metric-unit">Raw minutiae similarity score</span>
+                    </div>
+
+                    <div class="metric-box">
+                        <span class="metric-caption">Threshold Used</span>
+                        <span id="thresholdValue" class="metric-val">{{ threshold }}</span>
+                        <span class="metric-unit">Minimum score for match</span>
+                    </div>
+
+                    <div class="metric-box">
+                        <span class="metric-caption">Reference Minutiae</span>
+                        <span id="refMinutiaeCount" class="metric-val minutiae-val">--</span>
+                        <span class="metric-unit">Points detected by MINDTCT</span>
+                    </div>
+
+                    <div class="metric-box">
+                        <span class="metric-caption">Probe Minutiae</span>
+                        <span id="probeMinutiaeCount" class="metric-val minutiae-val">--</span>
+                        <span class="metric-unit">Points detected by MINDTCT</span>
+                    </div>
+                </div>
+
+                <!-- Calibration and Science Note -->
+                <div class="calibration-notice">
+                    <div class="notice-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                    </div>
+                    <p class="notice-text">
+                        <strong>Important:</strong> The threshold is configurable and should be calibrated using representative genuine and impostor comparisons for the intended image source. BOZORTH3 output is a biometric match score, not a percentage or probability.
+                    </p>
+                </div>
+
+                <!-- Reset / Compare Another Pair Button -->
+                <div class="results-actions">
+                    <button type="button" id="resetBtn" class="btn-secondary btn-reset">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="reset-icon">
+                            <polyline points="1 4 1 10 7 10"></polyline>
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                        </svg>
+                        Compare Another Pair
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Information Modal / Tool Diagnostics -->
+        <dialog id="toolsModal" class="system-modal">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3>NBIS Environment Diagnostics</h3>
+                    <button type="button" class="modal-close" id="closeModalBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-intro">
+                        Fingerprint Matcher requires the official <strong>NIST Biometric Image Software (NBIS)</strong> command-line tools installed locally.
+                    </p>
+                    <div class="diag-group">
+                        <div class="diag-item">
+                            <span class="diag-name">MINDTCT (Minutiae Detector):</span>
+                            <code class="diag-path">{{ tools_status.mindtct.resolved or tools_status.mindtct.configured }}</code>
+                            <span class="diag-state {{ 'state-ok' if tools_status.mindtct.available else 'state-missing' }}">
+                                {{ 'Available' if tools_status.mindtct.available else 'Executable Not Found' }}
+                            </span>
+                        </div>
+                        <div class="diag-item">
+                            <span class="diag-name">BOZORTH3 (Matcher):</span>
+                            <code class="diag-path">{{ tools_status.bozorth3.resolved or tools_status.bozorth3.configured }}</code>
+                            <span class="diag-state {{ 'state-ok' if tools_status.bozorth3.available else 'state-missing' }}">
+                                {{ 'Available' if tools_status.bozorth3.available else 'Executable Not Found' }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="modal-tip">
+                        <strong>Setup Tip:</strong> Set <code>NBIS_MINDTCT</code> and <code>NBIS_BOZORTH3</code> in your <code>.env</code> file or install NBIS on Linux / WSL.
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>1-to-1 Local Fingerprint Verification • No database • Zero permanent storage</p>
+        </footer>
+    </div>
+
+    <!-- Application JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

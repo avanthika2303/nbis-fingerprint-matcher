@@ -4,6 +4,8 @@ A small Flask web app for **one-to-one fingerprint verification**. It extracts m
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Flask](https://img.shields.io/badge/flask-3.x-black) ![NBIS](https://img.shields.io/badge/NBIS-MINDTCT%20%7C%20BOZORTH3-green)
 
+![Fingerprint Matcher UI](docs/screenshot.jpg)
+
 ## Features
 
 - Upload a **reference** fingerprint and a **probe** fingerprint and compare them 1:1.
@@ -154,6 +156,19 @@ Example response:
 - BOZORTH3 scores are not percentages; they are raw matcher scores. A common practical threshold is around `40` (genuine pairs often score higher, impostor pairs lower), but the right threshold depends on your data.
 - The service validates/normalizes non-WSQ images to 8-bit grayscale JPEG (500 DPI) before minutiae extraction.
 - Temporary files are deleted after each comparison.
+
+## Troubleshooting
+
+- **`NBIS executable 'MINDTCT' was not found...` / `/health` shows `ready: false`**
+  - Make sure `mindtct` and `bozorth3` are installed and on PATH (or inside WSL).
+  - Set explicit paths in `.env` (e.g. `NBIS_MINDTCT=/usr/local/bin/mindtct`).
+  - On Windows, confirm WSL is installed and the tools are available: `wsl which mindtct bozorth3`.
+- **`MINDTCT ... did not generate the required minutiae file (.xyt)`**
+  - The image may be low quality or not a real fingerprint. Try a clearer image or one of the files in [`samples/`](samples/).
+- **Comparison returns a low score for the same finger**
+  - Fingerprint alignment/quality matters. Try higher-quality captures and adjust `MATCH_THRESHOLD` for your dataset.
+- **Port already in use**
+  - Change `FLASK_PORT` in `.env` (e.g. `5001`) and restart.
 
 ## License
 
